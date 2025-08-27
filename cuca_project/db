@@ -1,0 +1,83 @@
+-- Cria o banco de dados se ele não existir
+CREATE DATABASE IF NOT EXISTS cuca_app_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- Seleciona o banco de dados para uso
+USE cuca_app_db;
+
+-- Cria a tabela de utilizadores (users)
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(191) NOT NULL UNIQUE,
+    user_id_code VARCHAR(5) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    email VARCHAR(191) UNIQUE,
+    balance_recharge DECIMAL(10, 2) DEFAULT 0.00,
+    balance_withdraw DECIMAL(10, 2) DEFAULT 0.00,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    transaction_password_hash VARCHAR(255) NOT NULL,
+    session_token VARCHAR(255),
+    session_expires_at TIMESTAMP NULL
+);
+
+-- Cria a tabela de pacotes de investimento (investment_packages)
+CREATE TABLE IF NOT EXISTS investment_packages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    price DECIMAL(10, 2) NOT NULL,
+    duration_days INT NOT NULL,
+    daily_return_rate DECIMAL(5, 4) NOT NULL,
+    max_investment_qty INT DEFAULT 1,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Cria a tabela de carteiras vinculadas (linked_wallets)
+CREATE TABLE IF NOT EXISTS linked_wallets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    bank_name VARCHAR(255) NOT NULL,
+    account_number VARCHAR(255) NOT NULL,
+    account_holder_name VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Cria a tabela de transações (transactions)
+CREATE TABLE IF NOT EXISTS transactions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    type ENUM('deposit', 'withdraw', 'invest', 'earnings') NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    package_id INT,
+    status ENUM('pending', 'completed', 'failed') DEFAULT 'pending',
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (package_id) REFERENCES investment_packages(id)
+);
+
+-- Cria a tabela de comprovativos de recarga (recharge_proofs)
+CREATE TABLE IF NOT EXISTS recharge_proofs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    amount DECIMAL(10, 2) NOT NULL,
+    proof_image_url VARCHAR(512) NOT NULL,
+    status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Corrigido para remover NULL
+    processed_by INT,
+    processed_at TIMESTAMP NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (processed_by) REFERENCES users(id)
+);
+
+-- Cria a tabela de publicações do blog (blog_posts)
+CREATE TABLE IF NOT EXISTS blog_posts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    author_id INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    image_url VARCHAR(512),
+    published_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    is_approved BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (author_id) REFERENCES users(id)
+);x
